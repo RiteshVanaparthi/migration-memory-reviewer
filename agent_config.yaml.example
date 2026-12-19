@@ -1,0 +1,9 @@
+# Copy this file to agent_config.yaml and replace every placeholder.
+# Create two separate agents in Band and use each agent's own API key.
+migration_analyst:
+  agent_id: "replace-with-migration-analyst-id"
+  api_key: "replace-with-migration-analyst-api-key"
+
+history_scout:
+  agent_id: "replace-with-history-scout-id"
+  api_key: "replace-with-history-scout-api-key"

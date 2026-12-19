@@ -1,0 +1,241 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <meta name="theme-color" content="#101815">
+  <meta name="description" content="A migration review workflow that combines BAND agent handoffs with Hindsight memory of verified schema rollout outcomes.">
+  <title>Migration Memory Reviewer</title>
+  <style>
+    :root {
+      color-scheme: dark;
+      --bg: #101815;
+      --panel: #17211d;
+      --panel-2: #1c2923;
+      --ink: #eef4eb;
+      --muted: #a0afa3;
+      --line: #314139;
+      --mint: #b7ef8b;
+      --orange: #ffbd78;
+      --red: #ff867e;
+      --mono: "Cascadia Code", "SFMono-Regular", Consolas, monospace;
+      --sans: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+    }
+    * { box-sizing: border-box; }
+    html { scroll-behavior: smooth; }
+    body {
+      margin: 0;
+      background: var(--bg);
+      color: var(--ink);
+      font: 16px/1.6 var(--sans);
+    }
+    a { color: var(--mint); text-underline-offset: 4px; }
+    a:hover { color: #d5ffb9; }
+    .shell { width: min(1120px, calc(100% - 40px)); margin: 0 auto; }
+    .topbar {
+      height: 72px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      border-bottom: 1px solid var(--line);
+      color: var(--muted);
+      font-size: 13px;
+    }
+    .brand { color: var(--ink); font-weight: 700; letter-spacing: -.02em; }
+    .brand-mark { color: var(--mint); font-family: var(--mono); margin-right: 10px; }
+    .nav { display: flex; gap: 24px; align-items: center; }
+    .nav a { color: var(--muted); text-decoration: none; }
+    .nav a:hover { color: var(--ink); }
+    .hero { padding: 92px 0 76px; display: grid; grid-template-columns: 1.15fr .85fr; gap: 60px; align-items: center; }
+    .eyebrow { font: 12px/1.4 var(--mono); color: var(--mint); text-transform: uppercase; letter-spacing: .12em; }
+    h1 { font-size: clamp(42px, 6vw, 72px); line-height: 1.04; letter-spacing: -.06em; margin: 20px 0 22px; max-width: 720px; }
+    .lead { color: #bdc9bf; font-size: 19px; max-width: 650px; margin: 0 0 30px; }
+    .actions { display: flex; flex-wrap: wrap; align-items: center; gap: 14px; }
+    .button { display: inline-flex; align-items: center; gap: 10px; border: 1px solid var(--mint); border-radius: 7px; padding: 11px 16px; color: var(--bg); background: var(--mint); text-decoration: none; font-weight: 700; }
+    .button:hover { background: #d5ffb9; color: var(--bg); }
+    .button.secondary { background: transparent; color: var(--ink); border-color: var(--line); }
+    .button.secondary:hover { border-color: var(--mint); }
+    .micro { color: var(--muted); font-size: 12px; margin-top: 16px; }
+    .terminal {
+      border: 1px solid #35463c;
+      border-radius: 12px;
+      overflow: hidden;
+      background: #131c18;
+      box-shadow: 0 28px 90px #0005;
+      transform: rotate(1deg);
+    }
+    .terminal-head { height: 43px; border-bottom: 1px solid var(--line); display: flex; align-items: center; padding: 0 15px; gap: 7px; color: var(--muted); font: 11px var(--mono); }
+    .dot { width: 8px; height: 8px; border-radius: 50%; background: #516157; }
+    .terminal-head span:last-child { margin-left: auto; }
+    .terminal-body { padding: 22px 22px 25px; font: 12px/1.85 var(--mono); color: #c8d4ca; }
+    .terminal-body p { margin: 0 0 8px; }
+    .prompt { color: var(--mint); }
+    .good { color: var(--mint); }
+    .warn { color: var(--orange); }
+    .dim { color: #819187; }
+    .section { padding: 76px 0; border-top: 1px solid var(--line); }
+    .section-head { display: flex; justify-content: space-between; gap: 40px; align-items: end; margin-bottom: 32px; }
+    h2 { font-size: clamp(29px, 4vw, 43px); line-height: 1.12; letter-spacing: -.04em; margin: 9px 0 0; }
+    .section-head p { max-width: 460px; color: var(--muted); margin: 0; }
+    .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; }
+    .step, .card { background: var(--panel); border: 1px solid var(--line); border-radius: 9px; padding: 21px; }
+    .step-num { color: var(--mint); font: 12px var(--mono); }
+    .step h3, .card h3 { font-size: 16px; margin: 13px 0 8px; }
+    .step p, .card p { margin: 0; color: var(--muted); font-size: 14px; }
+    .story { display: grid; grid-template-columns: .8fr 1.2fr; gap: 14px; }
+    .story-copy { padding: 28px; }
+    .story-copy .tag { font: 11px var(--mono); text-transform: uppercase; color: var(--orange); letter-spacing: .1em; }
+    .story-copy h3 { font-size: 24px; line-height: 1.2; margin: 14px 0; letter-spacing: -.03em; }
+    .story-copy p { color: var(--muted); }
+    .code-card { padding: 24px; background: #0c120f; border: 1px solid var(--line); border-radius: 9px; }
+    pre { white-space: pre-wrap; margin: 0; font: 12px/1.8 var(--mono); color: #cbd6cd; }
+    .review-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+    .review-card { padding: 24px; }
+    .review-card .label { color: var(--muted); font: 11px var(--mono); letter-spacing: .08em; text-transform: uppercase; }
+    .review-card h3 { margin-top: 17px; font-size: 24px; }
+    .hold { color: var(--orange); }
+    .review-card p { color: #bdc9bf; }
+    .evidence { border-left: 2px solid var(--mint); padding-left: 13px; color: var(--muted) !important; font-size: 13px; }
+    .grid-three { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; }
+    .icon { font: 19px var(--mono); color: var(--mint); }
+    .cta { padding: 36px; background: var(--panel-2); border: 1px solid var(--line); border-radius: 12px; display: flex; justify-content: space-between; align-items: center; gap: 32px; }
+    .cta p { color: var(--muted); margin: 10px 0 0; max-width: 620px; }
+    footer { border-top: 1px solid var(--line); padding: 26px 0 38px; color: var(--muted); font-size: 12px; display: flex; justify-content: space-between; gap: 20px; }
+    footer a { color: var(--muted); }
+    @media (max-width: 760px) {
+      .hero { grid-template-columns: 1fr; gap: 42px; padding: 64px 0; }
+      .terminal { transform: none; }
+      .flow, .grid-three { grid-template-columns: 1fr 1fr; }
+      .story { grid-template-columns: 1fr; }
+      .section-head { display: block; }
+      .section-head p { margin-top: 14px; }
+      .cta { display: block; }
+      .cta .button { margin-top: 22px; }
+    }
+    @media (max-width: 500px) {
+      .shell { width: min(100% - 28px, 1120px); }
+      .nav { gap: 12px; font-size: 11px; }
+      .nav a:nth-child(2) { display: none; }
+      .flow, .grid-three, .review-grid { grid-template-columns: 1fr; }
+      .section { padding: 58px 0; }
+      footer { display: block; }
+      footer span { display: block; margin: 8px 0; }
+    }
+  </style>
+</head>
+<body>
+  <header class="shell topbar">
+    <a class="brand" href="#top" style="text-decoration:none"><span class="brand-mark">[mmr]</span>Migration Memory Reviewer</a>
+    <nav class="nav" aria-label="Main navigation">
+      <a href="#workflow">Workflow</a>
+      <a href="#example">Example</a>
+      <a href="#limits">Scope</a>
+      <a href="https://github.com/RiteshVanaparthi/migration-memory-reviewer">GitHub ↗</a>
+    </nav>
+  </header>
+
+  <main id="top">
+    <section class="shell hero">
+      <div>
+        <div class="eyebrow">Release engineering · schema safety</div>
+        <h1>Review the migration. Remember the last one.</h1>
+        <p class="lead">A small multi-agent workflow that brings verified rollout history into database migration reviews, so a familiar failure can change the next release conversation.</p>
+        <div class="actions">
+          <a class="button" href="https://github.com/RiteshVanaparthi/migration-memory-reviewer">Explore the repository <span aria-hidden="true">↗</span></a>
+          <a class="button secondary" href="#workflow">See how it works</a>
+        </div>
+        <p class="micro">BAND routes the handoff · Hindsight stores and recalls outcomes · a human owns the release decision</p>
+      </div>
+      <div class="terminal" aria-label="Example migration review output">
+        <div class="terminal-head"><i class="dot"></i><i class="dot"></i><i class="dot"></i><span>migration-review · sample</span></div>
+        <div class="terminal-body">
+          <p><span class="prompt">$</span> review orders/legacy_state</p>
+          <p class="dim">analyst → scout → Hindsight recall</p>
+          <p><span class="good">MATCH</span> CASE-001 · orders service</p>
+          <p class="warn">HOLD · compatibility risk is high</p>
+          <p>API v1 workers may still read this field.</p>
+          <p class="dim">Prior rollout failed before old workers drained.</p>
+          <p class="good">Check active readers before dropping.</p>
+          <p class="dim">Human decision: pending</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="workflow">
+      <div class="shell">
+        <div class="section-head">
+          <div><div class="eyebrow">A visible memory loop</div><h2>History becomes review evidence.</h2></div>
+          <p>The room shows how a proposed change travels between agents, how prior outcomes inform the review, and where a person makes the call.</p>
+        </div>
+        <div class="flow">
+          <article class="step"><div class="step-num">01 / PROPOSE</div><h3>Engineer submits a diff</h3><p>Paste a migration and its rollout context into the BAND room.</p></article>
+          <article class="step"><div class="step-num">02 / ROUTE</div><h3>Analyst asks the Scout</h3><p>The Migration Analyst sends a review request to the History Scout.</p></article>
+          <article class="step"><div class="step-num">03 / RECALL</div><h3>Hindsight finds precedent</h3><p>The Scout returns similar cases, verified fixes, or a clear no-match status.</p></article>
+          <article class="step"><div class="step-num">04 / DECIDE</div><h3>Human reviews the evidence</h3><p>The Analyst posts an advisory recommendation. A confirmed outcome can be retained.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="example">
+      <div class="shell">
+        <div class="section-head">
+          <div><div class="eyebrow">Synthetic case · CASE-001</div><h2>One column drop. Two different reviews.</h2></div>
+          <p>The demo compares the same risky change with and without recalled history. The facts in this scenario are synthetic and are labeled as such.</p>
+        </div>
+        <div class="story">
+          <article class="card story-copy">
+            <div class="tag">Prior rollout</div>
+            <h3>Old workers were still reading the field.</h3>
+            <p>A release removed <code>orders.legacy_state</code> while API v1 workers were still deployed. The scenario records a rollback after database errors.</p>
+            <p>The verified recovery pattern: expand, backfill, update readers, drain old workers, then contract.</p>
+          </article>
+          <div class="code-card"><pre><span class="dim">-- proposed while the rolling update is active</span>
+ALTER TABLE orders DROP COLUMN legacy_state;
+
+<span class="dim">-- API v1 workers may still read the column</span></pre></div>
+        </div>
+        <div class="review-grid" style="margin-top:14px">
+          <article class="card review-card">
+            <div class="label">Baseline · recall skipped</div>
+            <h3 class="hold">HOLD · High risk</h3>
+            <p>Check whether API v1 workers still reference the column before executing the drop.</p>
+            <p class="evidence">Advice comes from the current migration context only.</p>
+          </article>
+          <article class="card review-card">
+            <div class="label">Memory-backed · CASE-001 recalled</div>
+            <h3 class="hold">HOLD · High risk</h3>
+            <p>Verify all old readers are drained. Consider the staged expand-contract sequence recorded in the prior fix.</p>
+            <p class="evidence">Historical evidence: a similar drop caused errors while API v1 workers remained active.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="limits">
+      <div class="shell">
+        <div class="section-head">
+          <div><div class="eyebrow">Built to be inspectable</div><h2>Small scope. Clear boundaries.</h2></div>
+          <p>This repository demonstrates an advisory workflow and a memory loop. It is designed to be run and inspected by a project team.</p>
+        </div>
+        <div class="grid-three">
+          <article class="card"><div class="icon">01</div><h3>Human-owned release</h3><p>The agents explain risk and evidence. They do not approve or execute a migration.</p></article>
+          <article class="card"><div class="icon">02</div><h3>Explicit memory status</h3><p>No matching case and an unavailable memory service are reported as different outcomes.</p></article>
+          <article class="card"><div class="icon">03</div><h3>Demo limits</h3><p>The seed history is synthetic. Live reviews need configured BAND, Hindsight, and Groq services.</p></article>
+        </div>
+      </div>
+    </section>
+
+    <section class="shell" style="padding:10px 0 76px">
+      <div class="cta">
+        <div><div class="eyebrow">Run it locally</div><h2 style="font-size:30px;margin-top:8px">Follow the setup and demo guide.</h2><p>The repository includes agent code, environment templates, offline unit tests, a team runbook, and a step-by-step room demo.</p></div>
+        <a class="button" href="https://github.com/RiteshVanaparthi/migration-memory-reviewer#setup">Open README ↗</a>
+      </div>
+    </section>
+  </main>
+
+  <footer class="shell">
+    <span>Migration Memory Reviewer · a project demo for safer schema rollouts</span>
+    <span>Static project page · <a href="https://github.com/RiteshVanaparthi/migration-memory-reviewer">source on GitHub</a></span>
+  </footer>
+</body>
+</html>

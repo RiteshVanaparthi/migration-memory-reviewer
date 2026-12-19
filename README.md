@@ -4,6 +4,10 @@ A small migration review workflow that uses **BAND** for visible agent handoffs 
 
 The demo uses synthetic migration cases. It does not connect to GitHub, execute SQL, merge code, or deploy changes.
 
+[Project page](https://riteshvanaparthi.github.io/migration-memory-reviewer/) · [Repository](https://github.com/RiteshVanaparthi/migration-memory-reviewer) · [Pages deployment status](https://github.com/RiteshVanaparthi/migration-memory-reviewer/actions/workflows/deploy-pages.yml)
+
+The project page is a static overview of the demo. It does not host the BAND agents or expose a live review endpoint; run those services using the setup below.
+
 ## What the demo shows
 
 1. A baseline review checks the migration without historical memory.
